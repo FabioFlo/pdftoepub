@@ -138,7 +138,7 @@ class NavigationRegionTests(unittest.TestCase):
             page.insert_text((54, 80), "Synthetic chapter index", fontsize=18)
             for index in range(4):
                 y = 150 + index * 36
-                page.insert_text((78, y), f"CHAPTER_{index + 1} - A linked chapter title", fontsize=12)
+                page.insert_text((78, y), f"{index + 1} - CHAPTER_{index + 1} linked chapter title", fontsize=12)
                 page.insert_link({"kind": pymupdf.LINK_GOTO,
                                   "from": pymupdf.Rect(68, y - 15, 540, y + 10),
                                   "page": 1, "to": pymupdf.Point(50, 100)})
@@ -158,6 +158,8 @@ class NavigationRegionTests(unittest.TestCase):
                 root = self.markup(1)
                 self.assertFalse(list(root.iter(XHTML + "img")))
                 self.assertEqual(len(list(root.iter(XHTML + "a"))), 4 if enabled else 0)
+                entries = [p for p in root.iter(XHTML + "p") if "CHAPTER_" in "".join(p.itertext())]
+                self.assertEqual(len(entries), 4)
                 for number in range(1, 5):
                     self.assertEqual("".join(root.itertext()).count(f"CHAPTER_{number}"), 1)
                 self.assertEqual(report["pages"][0]["images"], 0)

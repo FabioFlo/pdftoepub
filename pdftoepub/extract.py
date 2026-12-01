@@ -635,7 +635,7 @@ class PageExtractor:
                             abs(line.size - previous.size) > self.body_size * 0.25 or
                             bool(all(span["flags"] & 8 for span in line.spans)) !=
                             bool(all(span["flags"] & 8 for span in previous.spans)) or
-                            re.match(r"^(?:[•●▪]|\d+[.)])\s", line.text))
+                            re.match(r"^(?:[•●▪]|\d+[.)]|\d+\s+[-–—])\s", line.text))
                 if separate:
                     flush()
             pending.append(line)
