@@ -26,9 +26,11 @@ A personal, offline desktop tool for converting PDFs into EPUBs for compatible e
 | Computer | Download | Open after extracting |
 | --- | --- | --- |
 | Windows 10/11, 64-bit Intel/AMD | [Download for Windows](https://github.com/FabioFlo/pdftoepub/releases/latest/download/PdfToEpubConverter-Windows-x64.zip) | `PdfToEpubConverter.exe` |
-| Mac with Apple Silicon (M1/M2/M3/M4 and newer), macOS 15+ | [Download for Apple Silicon Mac](https://github.com/FabioFlo/pdftoepub/releases/latest/download/PdfToEpubConverter-macOS-arm64.zip) | `PdfToEpubConverter.app` |
+| Mac with Apple Silicon (M1/M2/M3/M4 and newer), macOS 15+ | Pending for v0.2.2 — GitHub runner unavailable | `PdfToEpubConverter.app` |
 | Mac with Intel processor, macOS 15+ | [Download for Intel Mac](https://github.com/FabioFlo/pdftoepub/releases/latest/download/PdfToEpubConverter-macOS-x64.zip) | `PdfToEpubConverter.app` |
 | Ubuntu desktop 22.04+, 64-bit Intel/AMD | [Download for Ubuntu](https://github.com/FabioFlo/pdftoepub/releases/latest/download/PdfToEpubConverter-Ubuntu-x64.tar.gz) | `PdfToEpubConverter` |
+
+**v0.2.2:** Windows, Ubuntu and Intel Mac packages are available. The native Apple Silicon package is pending a successful GitHub-hosted runner build; see [release status](https://github.com/FabioFlo/pdftoepub/releases/tag/v0.2.2).
 
 Downloads are public: no GitHub account is needed. You can also browse [all releases](https://github.com/FabioFlo/pdftoepub/releases). The listed architectures are native builds; Windows ARM and Linux ARM packages are not included.
 
