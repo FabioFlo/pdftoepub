@@ -130,6 +130,49 @@ class NavigationRegionTests(unittest.TestCase):
         self.assertEqual(report["totals"]["internal_links"], 0)
         self.assertIn("CLICK_SECTION", "".join(self.markup(1).itertext()))
 
+    def make_divided_index(self, connected=False):
+        with pymupdf.open() as doc:
+            doc.new_page()
+            doc.new_page()
+            page = doc[0]
+            page.insert_text((54, 80), "Synthetic chapter index", fontsize=18)
+            for index in range(4):
+                y = 150 + index * 36
+                page.insert_text((78, y), f"{index + 1} - CHAPTER_{index + 1} linked chapter title", fontsize=12)
+                page.insert_link({"kind": pymupdf.LINK_GOTO,
+                                  "from": pymupdf.Rect(68, y - 15, 540, y + 10),
+                                  "page": 1, "to": pymupdf.Point(50, 100)})
+                page.draw_line((68, y - 8), (540, y - 8), width=0.5)
+            if connected:
+                page.draw_line((540, 142), (540, 250), width=0.5)
+            doc[1].insert_text((50, 100), "DESTINATION - an ordinary target paragraph for the chapter index.")
+            doc.save(self.root / "divided-index.pdf")
+        self.source = self.root / "divided-index.pdf"
+
+    def test_index_dividers_do_not_rasterize_or_duplicate_chapter_titles(self):
+        self.make_divided_index()
+        for enabled in (True, False):
+            with self.subTest(preserve_links=enabled):
+                report = convert(self.source, self.output, Options(preserve_links=enabled, detect_borderless=True),
+                                 overwrite=True)
+                root = self.markup(1)
+                self.assertFalse(list(root.iter(XHTML + "img")))
+                self.assertEqual(len(list(root.iter(XHTML + "a"))), 4 if enabled else 0)
+                entries = [p for p in root.iter(XHTML + "p") if "CHAPTER_" in "".join(p.itertext())]
+                self.assertEqual(len(entries), 4)
+                for number in range(1, 5):
+                    self.assertEqual("".join(root.itertext()).count(f"CHAPTER_{number}"), 1)
+                self.assertEqual(report["pages"][0]["images"], 0)
+                validate_epub(self.output)
+
+    def test_connected_rules_keep_artwork_and_adjacent_links(self):
+        self.make_divided_index(connected=True)
+        report = convert(self.source, self.output)
+        self.assertGreater(report["pages"][0]["images"], 0)
+        self.assertEqual(len(list(self.markup(1).iter(XHTML + "a"))), 4)
+        self.assertEqual(report["totals"]["internal_links"], 4)
+        validate_epub(self.output)
+
     def test_bookmark_hierarchy_is_retained(self):
         convert(self.source, self.output)
         with zipfile.ZipFile(self.output) as book:

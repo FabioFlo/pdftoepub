@@ -184,6 +184,36 @@ def attach_list_markers(lines: list[Line], body_size: float) -> list[Line]:
     return output
 
 
+def text_separator_rules(drawings, lines, image_info, bounds, body_size):
+    """Find repeated, isolated horizontal list dividers, not connected artwork."""
+    candidates = []
+    for index, drawing in enumerate(drawings):
+        rect = pymupdf.Rect(drawing["rect"])
+        if (drawing["type"] == "s" and len(drawing["items"]) == 1 and
+            drawing["items"][0][0] == "l" and rect.height < 1 and
+            rect.width > bounds.width * 0.5 and drawing["width"] <= 1.5):
+            candidates.append((index, rect))
+    omitted = set()
+    for index, rect in candidates:
+        gaps = [abs(rect.y0 - r.y0) for other, r in candidates if other != index and
+                abs(rect.x0 - r.x0) < 2 and abs(rect.x1 - r.x1) < 2]
+        if len(gaps) < 2 or min(gaps) < body_size * 1.5:
+            continue
+        if not any(rect.x0 - 2 <= line.rect.x0 and line.rect.x1 <= rect.x1 + 2 and
+                   max(line.rect.y0 - rect.y0, rect.y0 - line.rect.y1, 0) <= body_size * 2
+                   for line in lines):
+            continue
+        nearby = padded(rect, 3, bounds)
+        # Preserve rules connected to arrows/boxes or touching raster artwork.
+        if any(other != index and nearby.intersects(padded(pymupdf.Rect(d["rect"]), 1, bounds))
+               for other, d in enumerate(drawings)):
+            continue
+        if any(nearby.intersects(pymupdf.Rect(info["bbox"])) for info in image_info):
+            continue
+        omitted.add(index)
+    return omitted
+
+
 class PageExtractor:
     def __init__(self, writer: EpubWriter, options: Options, repeated: set[str], body_size: float,
                  repeated_images: set[str] | None = None, link_map=None):
@@ -285,7 +315,8 @@ class PageExtractor:
                 regions.append(rect)
         # Cluster vector diagrams, omitting flat rules and page-sized backgrounds.
         useful = []
-        for drawing in drawings:
+        separators = text_separator_rules(drawings, lines, image_info, page.rect, self.body_size)
+        for drawing_index, drawing in enumerate(drawings):
             rect = pymupdf.Rect(drawing["rect"])
             if max(rect.width, rect.height) < 3 or overlap_fraction(page.rect, rect) > 0.8:
                 continue
@@ -293,6 +324,8 @@ class PageExtractor:
                 continue
             if any(inside(rect, region) or overlap_fraction(rect, region) > 0.4
                    for region in table_regions + equation_regions):
+                continue
+            if drawing_index in separators:
                 continue
             useful.append(drawing)
         if useful:
@@ -602,7 +635,7 @@ class PageExtractor:
                             abs(line.size - previous.size) > self.body_size * 0.25 or
                             bool(all(span["flags"] & 8 for span in line.spans)) !=
                             bool(all(span["flags"] & 8 for span in previous.spans)) or
-                            re.match(r"^(?:[•●▪]|\d+[.)])\s", line.text))
+                            re.match(r"^(?:[•●▪]|\d+[.)]|\d+\s+[-–—])\s", line.text))
                 if separate:
                     flush()
             pending.append(line)

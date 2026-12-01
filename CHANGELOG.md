@@ -1,5 +1,9 @@
 # Changes
 
+## 0.2.2 - 2026-12-01
+
+- Keep chapter lists with repeated isolated horizontal dividers as linked reflowable text, avoiding image-plus-link title duplication. Connected artwork, tables, equations and manually preserved regions retain their visual representation.
+
 ## 0.2.1 - 2026-10-28
 
 - Reject borderless-table candidates that cut through prose or lack clear column gutters, keeping ordinary paragraphs adjustable.
