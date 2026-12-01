@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.2.2 - 2026-12-01
 
 - Keep chapter lists with repeated isolated horizontal dividers as linked reflowable text, avoiding image-plus-link title duplication. Connected artwork, tables, equations and manually preserved regions retain their visual representation.
 
