@@ -1,0 +1,47 @@
+name: Publish recovered 0.2.2 downloads
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/recover-0.2.2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46684451053
+          pattern: download-*
+          merge-multiple: true
+          path: downloads
+      - name: Publish verified available packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in PdfToEpubConverter-Windows-x64.zip PdfToEpubConverter-Ubuntu-x64.tar.gz PdfToEpubConverter-macOS-x64.zip; do
+            test -s "downloads/$name"
+          done
+          (cd downloads && sha256sum *.zip *.tar.gz > SHA256SUMS.txt)
+          cat > notes.md <<'NOTES'
+          Fix duplicated chapter index titles: decorative dividers no longer turn chapter names into images followed by repeated links. Chapter entries remain separate, adjustable text links.
+
+          Available: Windows x64, Ubuntu x64 and Intel Mac. These packages passed native tests, packaged conversion and desktop startup checks.
+
+          **Apple Silicon (arm64) package is pending.** GitHub's hosted macOS ARM runner could not acquire a machine. It will be added after a successful build; the Intel package is not a native Apple Silicon build.
+
+          Extract the complete archive before opening the app. Mac builds are ad-hoc signed, not notarized; use Privacy & Security → Open Anyway if needed. Ubuntu targets desktop 22.04+. Each archive includes source and license notices.
+          NOTES
+          if gh release view v0.2.2 >/dev/null 2>&1; then
+            echo "Release already exists; leaving published files unchanged."
+            exit 0
+          fi
+          gh release create v0.2.2 downloads/* --target 58d728f9c4c76419b8e4527053b5aa0f538b1d84 --title "PdfToEpub converter 0.2.2" --notes-file notes.md
